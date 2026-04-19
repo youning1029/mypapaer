@@ -25,6 +25,8 @@
 ├── docs/
 │   ├── thesis_control.md
 │   ├── thesis_outline.md
+│   ├── front_matter_draft.md
+│   ├── chapter1_introduction_draft.md
 │   ├── references_guide.md
 │   ├── figure_manifest.md
 │   └── appendix_mapping.md
@@ -145,6 +147,8 @@ python evaluate.py `
 
 - 写作总控：[docs/thesis_control.md](docs/thesis_control.md)
 - 正文结构骨架：[docs/thesis_outline.md](docs/thesis_outline.md)
+- 前置部分初稿：[docs/front_matter_draft.md](docs/front_matter_draft.md)
+- 第1章绪论初稿：[docs/chapter1_introduction_draft.md](docs/chapter1_introduction_draft.md)
 - 参考文献建议：[docs/references_guide.md](docs/references_guide.md)
 - 图表命名清单：[docs/figure_manifest.md](docs/figure_manifest.md)
 - 附录映射表：[docs/appendix_mapping.md](docs/appendix_mapping.md)
