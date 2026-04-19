@@ -85,9 +85,9 @@ class PathConfig:
 
 @dataclass(frozen=True)
 class ExperimentConfig:
-    title: str = "基于深度学习的单通道语音增强算法研究"
-    keywords_cn: Tuple[str, ...] = ("单通道语音增强", "深度学习", "CRN", "DCCRN")
-    keywords_en: Tuple[str, ...] = ("monaural speech enhancement", "deep learning", "CRN", "DCCRN")
+    title: str = "基于深度学习的音频信号增强算法研究"
+    keywords_cn: Tuple[str, ...] = ("音频信号增强", "深度学习", "语音增强", "DCCRN")
+    keywords_en: Tuple[str, ...] = ("audio signal enhancement", "deep learning", "speech enhancement", "DCCRN")
     methods: Tuple[str, ...] = ("Noisy", "谱减法", "维纳滤波", "CRN", "DCCRN")
     metrics: Tuple[str, ...] = ("PESQ", "STOI", "SI-SDR")
     audio: AudioConfig = field(default_factory=AudioConfig)
