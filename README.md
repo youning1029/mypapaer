@@ -1,1 +1,191 @@
-# ������Ŀ 
+# 基于深度学习的单通道语音增强算法研究
+
+本仓库用于支撑本科毕业论文《基于深度学习的单通道语音增强算法研究》的写作、实验和附录整理。工程目标固定为公开数据集上的复现与对比分析，不包装原创模型创新点，主线只做 `Noisy / 谱减法 / 维纳滤波 / CRN / DCCRN` 五种方法比较。
+
+## 目录结构
+
+```text
+.
+├── config.py
+├── dataset.py
+├── train.py
+├── infer.py
+├── evaluate.py
+├── environment.yml
+├── requirements.txt
+├── models/
+│   ├── __init__.py
+│   ├── crn.py
+│   └── dccrn.py
+├── utils/
+│   ├── __init__.py
+│   ├── audio.py
+│   ├── metrics.py
+│   └── visualize.py
+├── docs/
+│   ├── thesis_control.md
+│   ├── thesis_outline.md
+│   ├── references_guide.md
+│   ├── figure_manifest.md
+│   └── appendix_mapping.md
+├── checkpoints/
+├── data/
+└── outputs/
+```
+
+## 论文与实验边界
+
+- 论文题目固定为 `基于深度学习的单通道语音增强算法研究`
+- 数据集固定为 `VoiceBank+DEMAND`
+- 采样率固定为 `16 kHz`
+- STFT 参数固定为 `n_fft=512`、`win_length=512`、`hop_length=256`、`Hann` 窗
+- 对比方法固定为 `Noisy / 谱减法 / 维纳滤波 / CRN / DCCRN`
+- 训练损失固定为 `MSE`
+- 评价指标固定为 `PESQ / STOI / SI-SDR`
+
+## 环境准备
+
+优先使用新的 `conda` 环境，不直接复用当前系统的 Python 3.12。
+
+```powershell
+conda env create -f environment.yml
+conda activate se-paper
+pip install -r requirements.txt
+```
+
+如果 `torch` 的 GPU 版本安装失败，按 PyTorch 官方说明替换为对应 CUDA 版本的安装命令即可。
+
+## 数据集目录约定
+
+本项目兼容 VoiceBank+DEMAND 的常见目录命名。推荐将数据集整理为以下任一形式：
+
+```text
+data/voicebank_demand/
+├── clean_trainset_28spk_wav_16k/
+├── noisy_trainset_28spk_wav_16k/
+├── clean_testset_wav_16k/
+└── noisy_testset_wav_16k/
+```
+
+或者：
+
+```text
+data/voicebank_demand/
+├── clean_trainset_28spk_wav/
+├── noisy_trainset_28spk_wav/
+├── clean_testset_wav/
+└── noisy_testset_wav/
+```
+
+也可以通过环境变量指定：
+
+```powershell
+$env:VOICEBANK_DEMAND_ROOT="E:\datasets\voicebank_demand"
+```
+
+## 运行顺序
+
+### 1. 数据集预处理校验
+
+```powershell
+python dataset.py --check --dataset-root E:\datasets\voicebank_demand
+```
+
+该命令会：
+
+- 随机抽取 5 对 `clean/noisy` 样本
+- 检查路径、采样率、长度和振幅
+- 打印样本信息
+- 保存 5 组波形对比图到 `outputs/dataset_check/`
+
+### 2. 训练深度模型
+
+训练 CRN：
+
+```powershell
+python train.py --model crn --dataset-root E:\datasets\voicebank_demand
+```
+
+训练 DCCRN：
+
+```powershell
+python train.py --model dccrn --dataset-root E:\datasets\voicebank_demand
+```
+
+### 3. 批量增强
+
+```powershell
+python infer.py --method spectral_subtraction --dataset-root E:\datasets\voicebank_demand --split test
+python infer.py --method wiener --dataset-root E:\datasets\voicebank_demand --split test
+python infer.py --method crn --dataset-root E:\datasets\voicebank_demand --split test --checkpoint checkpoints\crn_best.pt
+python infer.py --method dccrn --dataset-root E:\datasets\voicebank_demand --split test --checkpoint checkpoints\dccrn_best.pt
+```
+
+### 4. 生成指标表和论文图表
+
+```powershell
+python evaluate.py `
+  --dataset-root E:\datasets\voicebank_demand `
+  --crn-checkpoint checkpoints\crn_best.pt `
+  --dccrn-checkpoint checkpoints\dccrn_best.pt
+```
+
+生成内容包括：
+
+- `outputs/evaluation/tab_3_1_model_complexity.csv`
+- `outputs/evaluation/tab_3_1_model_complexity.md`
+- `outputs/evaluation/tab_4_1_metrics.csv`
+- `outputs/evaluation/tab_4_1_metrics.md`
+- `outputs/evaluation/fig_4_1_low_snr_spectrogram.png`
+- `outputs/evaluation/fig_4_2_mid_high_snr_spectrogram.png`
+- `outputs/evaluation/fig_4_3_crn_dccrn_difference.png`
+
+## 论文文档入口
+
+- 写作总控：[docs/thesis_control.md](docs/thesis_control.md)
+- 正文结构骨架：[docs/thesis_outline.md](docs/thesis_outline.md)
+- 参考文献建议：[docs/references_guide.md](docs/references_guide.md)
+- 图表命名清单：[docs/figure_manifest.md](docs/figure_manifest.md)
+- 附录映射表：[docs/appendix_mapping.md](docs/appendix_mapping.md)
+- 附录B占位说明：[docs/appendix_b_placeholders.md](docs/appendix_b_placeholders.md)
+
+## 当前状态说明
+
+仓库当前已提供：
+
+- 可运行的代码工程骨架
+- 与论文章节对应的模块命名
+- 数据校验、训练、推理、评估和可视化脚本
+- 论文目录、图表、附录和参考文献建议文档
+
+仓库当前未提供：
+
+- VoiceBank+DEMAND 数据集本体
+- 已训练权重
+- 最终论文实验结果
+
+这三部分需要在本地下载数据并实际跑实验后回填。
+
+## Worktree 排错
+
+如果工具或脚本初始化工作树失败，先检查是不是错误地复用了当前已经检出的分支。
+
+错误示例：
+
+```powershell
+git worktree add E:\somewhere main
+```
+
+当前仓库已经在 `E:\mypaper` 检出了 `main`，所以这条命令会失败：
+
+```text
+fatal: 'main' is already used by worktree at 'E:/mypaper'
+```
+
+正确做法是为新工作树创建一个新分支，例如：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\init_worktree.ps1 -Path E:\mypaper_wt
+```
+
+该脚本会自动创建唯一的 `codex/...` 分支，避免复用当前工作树已占用的分支。
