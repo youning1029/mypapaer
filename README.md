@@ -194,3 +194,19 @@ powershell -ExecutionPolicy Bypass -File .\scripts\init_worktree.ps1 -Path E:\my
 ```
 
 该脚本会自动创建唯一的 `codex/...` 分支，避免复用当前工作树已占用的分支。
+
+如果 Codex 或其他工具已经创建出了 `detached HEAD` 的派生工作树，可以执行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\attach_codex_worktrees.ps1
+```
+
+该脚本会批量把所有游离的 worktree 挂到本地 `codex/...` 分支上。
+
+仓库还提供了 `.githooks/post-checkout` 自动挂接钩子。启用方式：
+
+```powershell
+git config core.hooksPath .githooks
+```
+
+启用后，后续新建的 detached worktree 会在 checkout 后自动绑定到对应的本地 `codex/...` 分支。

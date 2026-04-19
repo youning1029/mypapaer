@@ -1,0 +1,40 @@
+#!/bin/sh
+set -eu
+
+# Auto-attach detached Codex worktrees to a named local branch.
+# This keeps future worktrees from staying on a detached HEAD after creation.
+
+current_branch="$(git symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
+if [ -n "$current_branch" ]; then
+  exit 0
+fi
+
+git_dir="$(git rev-parse --git-dir 2>/dev/null || true)"
+if [ -z "$git_dir" ]; then
+  exit 0
+fi
+
+token="$(basename "$git_dir")"
+if [ -z "$token" ] || [ "$token" = ".git" ]; then
+  token="$(date +%Y%m%d-%H%M%S)"
+fi
+
+head_commit="$(git rev-parse HEAD)"
+base_branch="codex/$token"
+candidate="$base_branch"
+suffix=1
+
+while git show-ref --verify --quiet "refs/heads/$candidate"; do
+  existing_commit="$(git rev-parse "refs/heads/$candidate")"
+  if [ "$existing_commit" = "$head_commit" ]; then
+    break
+  fi
+  candidate="${base_branch}-${suffix}"
+  suffix=$((suffix + 1))
+done
+
+if ! git show-ref --verify --quiet "refs/heads/$candidate"; then
+  git branch "$candidate" "$head_commit" >/dev/null 2>&1
+fi
+
+git symbolic-ref HEAD "refs/heads/$candidate"
