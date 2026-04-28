@@ -174,6 +174,23 @@ def evaluate_dataset(
     return per_file_results, table_rows
 
 
+def export_per_file_metrics(output_dir: Path, per_file_results: Sequence[Dict[str, object]], methods: Sequence[MethodBundle]) -> None:
+    rows: List[Dict[str, object]] = []
+    for result in per_file_results:
+        for method in methods:
+            metrics = result[method.label]  # type: ignore[index]
+            rows.append(
+                {
+                    "样本": result["stem"],
+                    "方法": method.label,
+                    "PESQ": metrics["PESQ"],  # type: ignore[index]
+                    "STOI": metrics["STOI"],  # type: ignore[index]
+                    "SI-SDR": metrics["SI-SDR"],  # type: ignore[index]
+                }
+            )
+    write_csv_table(output_dir / "tab_4_1_metrics_per_file.csv", ["样本", "方法", "PESQ", "STOI", "SI-SDR"], rows)
+
+
 def export_metric_table(output_dir: Path, summary_rows: Sequence[Dict[str, object]]) -> None:
     csv_path = output_dir / f"{DEFAULT_CONFIG.figures.metrics_table}.csv"
     md_path = output_dir / f"{DEFAULT_CONFIG.figures.metrics_table}.md"
@@ -265,6 +282,7 @@ def main() -> None:
     methods = build_methods(args, device)
     per_file_results, summary_rows = evaluate_dataset(pairs, methods, device)
 
+    export_per_file_metrics(output_dir, per_file_results, methods)
     export_metric_table(output_dir, summary_rows)
     export_model_complexity(output_dir, device)
 

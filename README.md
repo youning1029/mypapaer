@@ -22,11 +22,17 @@
 │   ├── audio.py
 │   ├── metrics.py
 │   └── visualize.py
+├── scripts/
+│   ├── check_dataset_composition.py
+│   ├── export_demo_audio_samples.py
+│   └── run_chapter4_pipeline.py
 ├── docs/
 │   ├── thesis_control.md
 │   ├── thesis_outline.md
 │   ├── front_matter_draft.md
 │   ├── chapter1_introduction_draft.md
+│   ├── chapter2_related_theory.md
+│   ├── chapter3_model_design_and_implementation.md
 │   ├── references_guide.md
 │   ├── figure_manifest.md
 │   └── appendix_mapping.md
@@ -92,6 +98,7 @@ $env:VOICEBANK_DEMAND_ROOT="E:\datasets\voicebank_demand"
 
 ```powershell
 python dataset.py --check --dataset-root E:\datasets\voicebank_demand
+python scripts\check_dataset_composition.py --dataset-root E:\datasets\voicebank_demand
 ```
 
 该命令会：
@@ -100,6 +107,8 @@ python dataset.py --check --dataset-root E:\datasets\voicebank_demand
 - 检查路径、采样率、长度和振幅
 - 打印样本信息
 - 保存 5 组波形对比图到 `outputs/dataset_check/`
+- 统计训练集和测试集的 clean/noisy 文件组数、配对关系、原始采样率和帧长一致性
+- 生成 `outputs/dataset_check/dataset_composition_report.md`
 
 ### 2. 训练深度模型
 
@@ -143,16 +152,40 @@ python evaluate.py `
 - `outputs/evaluation/fig_4_2_mid_high_snr_spectrogram.png`
 - `outputs/evaluation/fig_4_3_crn_dccrn_difference.png`
 
+### 5. 导出答辩音频样例
+
+```powershell
+python scripts\export_demo_audio_samples.py `
+  --dataset-root E:\datasets\voicebank_demand `
+  --crn-checkpoint checkpoints\crn_best.pt `
+  --dccrn-checkpoint checkpoints\dccrn_best.pt
+```
+
+生成内容包括：
+
+- `outputs/demo_audio/demo_audio_manifest.csv`
+- `outputs/demo_audio/demo_audio_manifest.md`
+- 3 组 `clean / noisy / 谱减法 / 维纳滤波 / CRN / DCCRN` 音频样例
+
 ## 论文文档入口
 
 - 写作总控：[docs/thesis_control.md](docs/thesis_control.md)
 - 正文结构骨架：[docs/thesis_outline.md](docs/thesis_outline.md)
 - 前置部分初稿：[docs/front_matter_draft.md](docs/front_matter_draft.md)
 - 第1章绪论初稿：[docs/chapter1_introduction_draft.md](docs/chapter1_introduction_draft.md)
+- 第2章相关理论初稿：[docs/chapter2_related_theory.md](docs/chapter2_related_theory.md)
+- 第3章模型设计初稿：[docs/chapter3_model_design_and_implementation.md](docs/chapter3_model_design_and_implementation.md)
 - 参考文献建议：[docs/references_guide.md](docs/references_guide.md)
 - 图表命名清单：[docs/figure_manifest.md](docs/figure_manifest.md)
 - 附录映射表：[docs/appendix_mapping.md](docs/appendix_mapping.md)
 - 附录B占位说明：[docs/appendix_b_placeholders.md](docs/appendix_b_placeholders.md)
+- 模板版 Word 生成脚本：[scripts/generate_thesis_docx.py](scripts/generate_thesis_docx.py)
+
+如需按学校模板规则重新生成 Word：
+
+```powershell
+python scripts\generate_thesis_docx.py
+```
 
 ## 当前状态说明
 
@@ -162,14 +195,17 @@ python evaluate.py `
 - 与论文章节对应的模块命名
 - 数据校验、训练、推理、评估和可视化脚本
 - 论文目录、图表、附录和参考文献建议文档
+- VoiceBank+DEMAND 本地数据集、CRN/DCCRN 权重、最终指标表和论文图像
+- 数据集组成核对记录和答辩音频样例
 
-仓库当前未提供：
+当前实验资产位置：
 
-- VoiceBank+DEMAND 数据集本体
-- 已训练权重
-- 最终论文实验结果
+- 数据集核对：`outputs/dataset_check/dataset_composition_report.md`
+- 指标与图像：`outputs/evaluation/`
+- 音频样例：`outputs/demo_audio/`
+- 模型权重：`checkpoints/crn_best.pt`、`checkpoints/dccrn_best.pt`
 
-这三部分需要在本地下载数据并实际跑实验后回填。
+本地数据集原始音频为 48 kHz，工程通过 `utils/audio.py` 中的 `load_audio()` 在读取阶段统一重采样为 16 kHz，与论文实验设置保持一致。
 
 ## Worktree 排错
 

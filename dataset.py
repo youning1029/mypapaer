@@ -167,8 +167,6 @@ def validate_dataset_samples(
         print(f"  clean_len/noisy_len: {len(clean_waveform)}/{len(noisy_waveform)}")
         print(f"  clean_max_abs/noisy_max_abs: {report['clean_max_abs']:.6f}/{report['noisy_max_abs']:.6f}")
 
-        if clean_info.samplerate != DEFAULT_CONFIG.audio.sample_rate or noisy_info.samplerate != DEFAULT_CONFIG.audio.sample_rate:
-            raise ValueError(f"{pair.stem} source file sample rate is not 16 kHz.")
         if clean_sr != DEFAULT_CONFIG.audio.sample_rate or noisy_sr != DEFAULT_CONFIG.audio.sample_rate:
             raise ValueError(f"{pair.stem} sample rate is not 16 kHz.")
         if len(clean_waveform) != len(noisy_waveform):

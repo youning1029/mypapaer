@@ -3,3 +3,9 @@
 *.ps1 text eol=lf
 *.yml text eol=lf
 *.txt text eol=lf
+*.docx binary
+*.pdf binary
+*.png binary
+*.wav binary
+*.pt binary
+*.zip binary
