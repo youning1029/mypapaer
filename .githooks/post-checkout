@@ -14,8 +14,21 @@ if [ -z "$git_dir" ]; then
   exit 0
 fi
 
-token="$(basename "$git_dir")"
-if [ -z "$token" ] || [ "$token" = ".git" ]; then
+worktree_root="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+worktree_leaf="$(basename "$worktree_root")"
+worktree_parent="$(basename "$(dirname "$worktree_root")")"
+
+# Codex worktrees normally look like:
+#   C:/Users/you/.codex/worktrees/<token>/mypaper
+# The git admin dir basename is often just "mypaper", so using it creates the
+# same branch name for many worktrees. Prefer the parent token when available.
+if [ "$worktree_leaf" = "mypaper" ] && [ -n "$worktree_parent" ] && [ "$worktree_parent" != "." ]; then
+  token="$worktree_parent"
+else
+  token="$(basename "$git_dir")"
+fi
+
+if [ -z "$token" ] || [ "$token" = ".git" ] || [ "$token" = "worktrees" ]; then
   token="$(date +%Y%m%d-%H%M%S)"
 fi
 

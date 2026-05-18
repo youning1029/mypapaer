@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import csv
 from pathlib import Path
-from typing import Dict, Iterable, List
 
 import numpy as np
+import torch
+import torch.nn.functional as F
 
 try:
     from pesq import pesq as pesq_api
@@ -15,6 +16,31 @@ try:
     from pystoi import stoi as stoi_api
 except ImportError:  # pragma: no cover
     stoi_api = None
+
+def si_sdr_loss(est, ref, eps=1e-8):
+    est_zm = est - est.mean(dim=-1, keepdim=True)
+    ref_zm = ref - ref.mean(dim=-1, keepdim=True)
+    alpha = torch.sum(ref_zm*est_zm, dim=-1, keepdim=True) / (torch.sum(ref_zm**2, dim=-1, keepdim=True)+eps)
+    target = alpha*ref_zm
+    noise = est_zm - target
+    loss = 10*torch.log10(torch.sum(target**2, dim=-1) / (torch.sum(noise**2, dim=-1)+eps)+eps)
+    return -loss.mean()
+
+def pesq_loss(est_waveform, ref_waveform):
+    return F.l1_loss(est_waveform, ref_waveform)
+
+def complex_mse_loss(pred, target):
+    return torch.mean((pred.real-target.real)**2 + (pred.imag-target.imag)**2)
+
+def dnsmos_score(est_waveform, sample_rate: int = 16000) -> float:
+    """
+    DNSMOS 需要微软官方模型或等价 ONNX 推理程序。
+
+    这里故意返回 NaN，而不是用随机数或自定义公式冒充 DNSMOS。
+    若需要在论文中使用 DNSMOS，请先用真实 DNSMOS 工具批量计算，
+    再通过 evaluate.py 的 --dnsmos-csv 参数导入。
+    """
+    return float("nan")
 
 
 def align_waveforms(reference: np.ndarray, estimate: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -34,7 +60,7 @@ def si_sdr(reference: np.ndarray, estimate: np.ndarray, eps: float = 1e-8) -> fl
     return float(10.0 * np.log10(ratio + eps))
 
 
-def evaluate_metrics(reference: np.ndarray, estimate: np.ndarray, sample_rate: int) -> Dict[str, float]:
+def evaluate_metrics(reference: np.ndarray, estimate: np.ndarray, sample_rate: int) -> dict[str, float]:
     reference, estimate = align_waveforms(reference, estimate)
     results = {
         "PESQ": float("nan"),
@@ -48,24 +74,13 @@ def evaluate_metrics(reference: np.ndarray, estimate: np.ndarray, sample_rate: i
     return results
 
 
-def summarize_metric_rows(rows: Iterable[Dict[str, float]]) -> Dict[str, float]:
-    materialized = list(rows)
-    if not materialized:
-        return {}
-    summary: Dict[str, float] = {}
-    for key in materialized[0].keys():
-        values = np.array([row[key] for row in materialized], dtype=np.float32)
-        summary[key] = float(np.nanmean(values))
-    return summary
-
-
 def format_metric(value: float) -> str:
     if np.isnan(value):
         return "N/A"
     return f"{value:.4f}"
 
 
-def write_csv_table(path: str | Path, fieldnames: List[str], rows: List[Dict[str, object]]) -> None:
+def write_csv_table(path: str | Path, fieldnames: list[str], rows: list[dict[str, object]]) -> None:
     output_path = Path(path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with output_path.open("w", newline="", encoding="utf-8-sig") as handle:
@@ -74,7 +89,12 @@ def write_csv_table(path: str | Path, fieldnames: List[str], rows: List[Dict[str
         writer.writerows(rows)
 
 
-def write_markdown_table(path: str | Path, headers: List[str], rows: List[List[str]], title: str | None = None) -> None:
+def write_markdown_table(
+    path: str | Path,
+    headers: list[str],
+    rows: list[list[str]],
+    title: str | None = None,
+) -> None:
     output_path = Path(path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with output_path.open("w", encoding="utf-8") as handle:

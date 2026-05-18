@@ -1,4 +1,9 @@
-from .crn import CRNEnhancer
-from .dccrn import DCCRNEnhancer
+from .crn import CRN
+from .dccrn import DCCRN
+from .ss import SS
+from .wf import WF
 
-__all__ = ["CRNEnhancer", "DCCRNEnhancer"]
+CRNEnhancer = CRN
+DCCRNEnhancer = DCCRN
+
+__all__ = ["CRN", "DCCRN", "CRNEnhancer", "DCCRNEnhancer", "SS", "WF"]
